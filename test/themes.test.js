@@ -62,6 +62,14 @@ const requiredColorTokens = [
   "bashMode",
 ];
 
+// Optional in pi's theme schema: pi falls back to another color when they are
+// omitted, so a closed-set check must still accept them.
+const optionalColorTokens = ["scrollbarTrack", "scrollbarThumb", "searchMatchBg", "searchMatchText"];
+
+// Keep in sync with pi's THEME_TOKENS (56 names): its schema is closed, so any
+// other key under colors makes pi reject the whole theme file at startup.
+const allowedColorTokens = new Set([...requiredColorTokens, ...optionalColorTokens]);
+
 const requiredExportTokens = ["pageBg", "cardBg", "infoBg"];
 const hexColor = /^#[0-9a-f]{6}$/i;
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -156,6 +164,17 @@ describe("pi themes", () => {
 
       for (const token of requiredExportTokens) {
         assert.match(theme.export[token], hexColor, `${theme.name}: export.${token} must be a 6-digit hex color`);
+      }
+    }
+  });
+
+  it("uses only color tokens defined by pi's theme schema", () => {
+    for (const { theme } of themes) {
+      for (const token of Object.keys(theme.colors)) {
+        assert.ok(
+          allowedColorTokens.has(token),
+          `${theme.name}: unsupported colors.${token} (pi's theme schema rejects unknown keys)`,
+        );
       }
     }
   });
